@@ -6,14 +6,14 @@
  */
 (() => {
   'use strict';
-  const VERSION = "0.3.0";
+  const VERSION = "0.4.0";
   const TAG = 'pogoda-tehnika-card';
   const FRAME_KEY = 'tehnika-cards:frame';
   const FRAME_EVENT = 'tehnika-cards-frame';
   const PREF_EVENT = 'tehnika-weather-appearance';
   const TZ = 'Europe/Kyiv';
   const HOUR = 3600000;
-  const DEFAULTS = { palette: 'olive', mode: 'auto', icon_style: 'flat', hours: 6, days: 5,
+  const DEFAULTS = { palette: 'olive', mode: 'auto', icon_style: 'flat', layout: 'standard', hours: 6, days: 5,
     show_hourly: true, show_daily: true, show_precipitation: true };
   const PALETTES = {
     olive: {
@@ -63,57 +63,59 @@
     const known = ['sunny','cloudy','partlycloudy','rainy','pouring','snowy','snowy-rainy','hail','lightning','lightning-rainy','clear-night','fog','windy','windy-variant','droplet'];
     if (!known.includes(condition)) return icon(condition === 'exceptional' ? 'alert' : 'unknown',cls);
     const id = `tehnika-wx-${++weatherIconSequence}`;
-    const dimensional = style !== 'flat';
-    const glass = style === 'glass';
+    const dimensional = style !== 'flat', glass = style === 'glass';
     const cloudFill = dimensional ? `url(#${id}-cloud)` : 'var(--wx-cloud-solid)';
     const yellowFill = dimensional ? `url(#${id}-sun)` : 'var(--live)';
     const edge = glass ? 'var(--wx-glass-edge)' : 'var(--wx-cloud-edge)';
     const filter = dimensional ? ` filter="url(#${id}-shadow)"` : '';
     const defs = dimensional ? `<defs>
-      <linearGradient id="${id}-cloud" x1="12%" y1="0%" x2="70%" y2="100%">
-        <stop offset="0" stop-color="var(--wx-cloud-top)" stop-opacity="${glass ? '.82' : '1'}"/>
-        <stop offset=".45" stop-color="var(--wx-cloud-mid)" stop-opacity="${glass ? '.4' : '1'}"/>
-        <stop offset="1" stop-color="var(--wx-cloud-bottom)" stop-opacity="${glass ? '.55' : '1'}"/>
+      <linearGradient id="${id}-cloud" x1="20%" y1="0%" x2="65%" y2="100%">
+        <stop offset="0" stop-color="var(--wx-cloud-top)" stop-opacity="${glass ? '.85' : '1'}"/>
+        <stop offset=".5" stop-color="var(--wx-cloud-mid)" stop-opacity="${glass ? '.38' : '1'}"/>
+        <stop offset="1" stop-color="var(--wx-cloud-bottom)" stop-opacity="${glass ? '.66' : '1'}"/>
       </linearGradient>
-      <radialGradient id="${id}-sun" cx="32%" cy="22%" r="85%">
+      <radialGradient id="${id}-sun" cx="30%" cy="25%" r="80%">
         <stop offset="0" stop-color="var(--wx-sun-highlight)"/>
-        <stop offset=".32" stop-color="var(--live)"/>
-        <stop offset="1" stop-color="var(--wx-shade)" stop-opacity="${glass ? '.62' : '1'}"/>
+        <stop offset=".38" stop-color="var(--live)"/>
+        <stop offset="1" stop-color="var(--wx-shade)" stop-opacity="${glass ? '.72' : '1'}"/>
       </radialGradient>
       <filter id="${id}-shadow" x="-25%" y="-25%" width="150%" height="160%">
-        <feDropShadow dx="0" dy="${glass ? '1' : '2'}" stdDeviation="${glass ? '1' : '1.6'}" flood-color="var(--wx-shadow)" flood-opacity="${glass ? '.2' : '.35'}"/>
+        <feDropShadow dx="0" dy="${glass ? '1.2' : '2.4'}" stdDeviation="${glass ? '.9' : '1.8'}" flood-color="var(--wx-shadow)" flood-opacity="${glass ? '.24' : '.32'}"/>
       </filter>
     </defs>` : '';
     const cloud = (transform = '') => `<g${transform ? ` transform="${transform}"` : ''}${filter}>
-      <path d="M25 68C15 68 9 61 10 51C11 42 18 37 27 38C31 25 44 20 55 25C64 28 69 34 70 41C80 40 88 47 88 56C88 64 81 69 72 69Z" fill="${cloudFill}" stroke="${edge}" stroke-width="${glass ? '.9' : '.65'}" vector-effect="non-scaling-stroke"/>
-      ${dimensional ? `<path d="M17 49C20 44 24 43 30 44C34 32 43 29 52 31" fill="none" stroke="var(--wx-cloud-top)" stroke-opacity="${glass ? '.8' : '.46'}" stroke-width="${glass ? '1.2' : '2.2'}" stroke-linecap="round"/>` : ''}
-      ${glass ? '<path d="M19 62C22 65 27 65 32 65H72" fill="none" stroke="var(--wx-glass-edge)" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>' : ''}
+      <path d="M27 68C16 68 9 61 9 52C9 43 16 36 26 36C29 24 39 18 50 21C60 23 66 30 68 39C78 37 88 44 88 54C88 63 81 68 71 68Z" fill="${cloudFill}" stroke="${edge}" stroke-width="${glass ? '.9' : '.65'}" vector-effect="non-scaling-stroke"/>
+      ${dimensional ? `<path d="M18 46C21 41 26 40 31 41C33 31 40 26 48 27C56 28 60 33 62 39" fill="none" stroke="var(--wx-cloud-top)" stroke-opacity="${glass ? '.9' : '.5'}" stroke-width="${glass ? '1.4' : '2.6'}" stroke-linecap="round"/>` : ''}
+      ${glass ? '<path d="M18 58C21 63 26 64 32 64H71" fill="none" stroke="var(--wx-glass-edge)" stroke-opacity=".48" stroke-width="1.3" stroke-linecap="round"/>' : ''}
     </g>`;
-    const sun = (cx=48,cy=45,radius=23,rays=true) => `<g${filter}>
-      ${rays ? `<g stroke="var(--live)" stroke-width="${style==='soft'?6:4.5}" stroke-linecap="round">${Array.from({length:8},(_,i)=>{
-        const a=i*Math.PI/4;const r1=radius+7,r2=radius+16;
+    const sun = (cx=48,cy=48,r=21) => `<g${filter}>
+      <g stroke="var(--live)" stroke-width="${style==='soft'?5.5:4}" stroke-linecap="round">${Array.from({length:8},(_,i)=>{
+        const a=i*Math.PI/4, r1=r+7, r2=r+14;
         return `<path d="M${cx+Math.cos(a)*r1} ${cy+Math.sin(a)*r1}L${cx+Math.cos(a)*r2} ${cy+Math.sin(a)*r2}"/>`;
-      }).join('')}</g>` : ''}
-      <circle cx="${cx}" cy="${cy}" r="${radius}" fill="${yellowFill}" stroke="var(--wx-shade)" stroke-width="${dimensional?'.8':'0'}"/>
-      ${dimensional ? `<path d="M${cx-radius*.65} ${cy-radius*.36}A${radius*.73} ${radius*.73} 0 0 1 ${cx+radius*.24} ${cy-radius*.71}" fill="none" stroke="var(--wx-sun-highlight)" stroke-opacity="${glass?'.9':'.55'}" stroke-width="${glass?1.3:2.4}" stroke-linecap="round"/>` : ''}
+      }).join('')}</g>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${yellowFill}"/>
+      ${dimensional ? `<path d="M${cx-r*.65} ${cy-r*.22}A${r*.7} ${r*.7} 0 0 1 ${cx+r*.18} ${cy-r*.69}" fill="none" stroke="var(--wx-sun-highlight)" stroke-opacity="${glass?'.9':'.65'}" stroke-width="${glass?1.5:2.8}" stroke-linecap="round"/>` : ''}
     </g>`;
-    const drops = () => `<g fill="${cloudFill}" stroke="${edge}" stroke-width="${glass?'.65':'.4'}"${filter}>${[30,49,68].map((x,i)=>`<path transform="translate(${x} ${i===1?77:74})" vector-effect="non-scaling-stroke" d="M0-7C-2-2-6 2-6 6A6 6 0 0 0 6 6C6 2 2-2 0-7Z"/>`).join('')}</g>`;
-    const flakes = () => `<g fill="none" stroke="var(--wx-cloud-solid)" stroke-width="2.1" stroke-linecap="round">${[27,49,72].map(x=>`<path transform="translate(${x} 79)" d="M0-8V8M-7-4L7 4M-7 4L7-4M-2-7L0-5L2-7M-2 7L0 5L2 7"/>`).join('')}</g>`;
-    const bolt = () => `<path d="M53 54L37 77H49L44 94L70 67H56L64 54Z" fill="${yellowFill}" stroke="var(--wx-shade)" stroke-width="1" stroke-linejoin="round"${filter}/>`;
+    const drop = (x,y,r=5) => `<path transform="translate(${x} ${y})" vector-effect="non-scaling-stroke" d="M0 ${-r*1.65}C${-r*.4} ${-r*.5} ${-r} 0 ${-r} ${r*.5}A${r} ${r} 0 0 0 ${r} ${r*.5}C${r} 0 ${r*.4} ${-r*.5} 0 ${-r*1.65}Z"/>`;
+    const drops = (xs=[27,48,69]) => `<g fill="${cloudFill}" stroke="${edge}" stroke-width=".7"${filter}>${xs.map((x,i)=>drop(x,i%2?79:74)).join('')}</g>`;
+    const flake = (x,y) => `<path transform="translate(${x} ${y})" d="M0-8V8M-7-4L7 4M-7 4L7-4M-2-7L0-5L2-7M-2 7L0 5L2 7"/>`;
+    const flakes = (xs=[26,48,70]) => `<g fill="none" stroke="var(--wx-cloud-solid)" stroke-width="2.4" stroke-linecap="round">${xs.map(x=>flake(x,77)).join('')}</g>`;
+    const bolt = () => `<path d="M52 50L37 72H49L44 91L69 63H56L64 50Z" fill="${yellowFill}" stroke="var(--wx-shade)" stroke-width=".8" stroke-linejoin="round"${filter}/>`;
     let body='';
     if (condition==='sunny') body=sun();
-    else if (condition==='cloudy') body=cloud('translate(0 -2)');
-    else if (condition==='partlycloudy') body=sun(35,34,17)+cloud('translate(16 18) scale(.8)');
-    else if (condition==='rainy'||condition==='pouring') body=cloud('translate(0 -9)')+drops();
+    else if (condition==='cloudy') body=`<g opacity=".55">${cloud('translate(20 -3) scale(.75)')}</g>`+cloud('translate(-1 8)');
+    else if (condition==='partlycloudy') body=sun(33,32,16)+cloud('translate(10 22) scale(.85)');
+    else if (condition==='rainy') body=cloud('translate(0 -8)')+drops();
+    else if (condition==='pouring') body=cloud('translate(0 -8)')+'<g fill="none" stroke="var(--wx-cloud-solid)" stroke-width="4.8" stroke-linecap="round"><path d="M27 68L20 80M45 68L36 86M63 68L56 80M79 68L70 86"/></g>';
     else if (condition==='snowy') body=cloud('translate(0 -10)')+flakes();
-    else if (condition==='snowy-rainy') body=cloud('translate(0 -10)')+`<g transform="translate(-9 0)">${flakes()}</g><g transform="translate(30 0) scale(.65 1)">${drops()}</g>`;
-    else if (condition==='hail') body=cloud('translate(0 -9)')+`<g fill="${cloudFill}" stroke="${edge}" stroke-width=".6">${[30,49,68].map(x=>`<circle cx="${x}" cy="80" r="5"/>`).join('')}</g>`;
-    else if (condition==='lightning'||condition==='lightning-rainy') body=cloud('translate(0 -10)')+(condition==='lightning-rainy'?`<g transform="translate(-8 0) scale(.75 1)">${drops()}</g>`:'')+bolt();
-    else if (condition==='clear-night') body=`<g${filter}><path d="M64 12A35 35 0 1 0 80 73A32 32 0 0 1 64 12Z" fill="${yellowFill}" stroke="var(--wx-shade)" stroke-width="${glass?1.3:.6}"/><path d="M79 18L82 25L89 28L82 31L79 38L76 31L69 28L76 25Z" fill="var(--live)"/></g>`;
-    else if (condition==='droplet') body=`<g${filter}><path d="M48 12C43 24 25 43 25 57A23 23 0 0 0 71 57C71 43 53 24 48 12Z" fill="${cloudFill}" stroke="${edge}" stroke-width="${glass?'.9':'.65'}" vector-effect="non-scaling-stroke"/>${dimensional?'<path d="M37 39C32 47 30 53 32 59" fill="none" stroke="var(--wx-cloud-top)" stroke-width="2.2" stroke-opacity=".7" stroke-linecap="round"/>':''}</g>`;
-    else if (condition==='fog') body=cloud('translate(0 -12)')+'<path d="M17 70H79M11 79H73M23 88H83" fill="none" stroke="var(--quiet)" stroke-width="4" stroke-linecap="round"/>';
-    else body=(condition==='windy-variant'?cloud('translate(6 -16) scale(.8)'):'')+'<path d="M10 48H67C85 48 85 25 70 25C62 25 58 30 59 35M7 60H75C88 60 88 80 76 80C68 80 66 74 67 70M14 74H45" fill="none" stroke="var(--wx-cloud-solid)" stroke-width="5" stroke-linecap="round"/>';
-    return `<svg class="icon wx-icon ${cls}" data-icon-style="${style}" viewBox="0 0 96 96" aria-hidden="true">${defs}${body}</svg>`;
+    else if (condition==='snowy-rainy') body=cloud('translate(0 -10)')+flakes([30])+drops([64]);
+    else if (condition==='hail') body=cloud('translate(0 -9)')+`<g fill="${cloudFill}" stroke="${edge}" stroke-width=".7">${[25,48,71].map((x,i)=>`<circle cx="${x}" cy="${i===1?83:74}" r="4.5"/>`).join('')}</g>`;
+    else if (condition==='lightning'||condition==='lightning-rainy') body=cloud('translate(0 -10)')+(condition==='lightning-rainy'?drops([22,77]):'')+bolt();
+    else if (condition==='clear-night') body=`<g${filter}><path d="M58 13A33 33 0 1 0 82 64A31 31 0 0 1 58 13Z" fill="${yellowFill}" stroke="var(--wx-shade)" stroke-width="${glass?1:.5}"/>${dimensional?'<path d="M29 36C22 48 24 63 34 70" fill="none" stroke="var(--wx-sun-highlight)" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>':''}<path d="M77 18L79.5 25.5L87 28L79.5 30.5L77 38L74.5 30.5L67 28L74.5 25.5Z" fill="var(--live)"/><circle cx="61" cy="43" r="2" fill="var(--live)"/></g>`;
+    else if (condition==='droplet') body=`<g fill="${cloudFill}" stroke="${edge}" stroke-width="1"${filter}>${drop(48,48,23)}${dimensional?'<path d="M36 39C31 48 30 55 34 61" fill="none" stroke="var(--wx-cloud-top)" stroke-width="2.8" stroke-opacity=".75" stroke-linecap="round"/>':''}</g>`;
+    else if (condition==='fog') body=cloud('translate(0 -12)')+'<path d="M17 68H79M10 78H67M29 88H83" fill="none" stroke="var(--quiet)" stroke-width="4" stroke-linecap="round"/>';
+    else body=(condition==='windy-variant'?cloud('translate(18 -5) scale(.72)'):'')+'<path d="M10 48H65C83 48 83 26 70 26C62 26 58 31 59 36M7 60H74C88 60 88 80 76 80C69 80 66 75 67 71M14 74H45" fill="none" stroke="var(--wx-cloud-solid)" stroke-width="4.5" stroke-linecap="round"/>';
+    return `<svg class="icon wx-icon ${cls}" data-icon-style="${style}" data-condition="${condition}" viewBox="0 0 96 96" aria-hidden="true">${defs}${body}</svg>`;
   }
   function forecastList(value) {
     return Array.isArray(value) ? value.filter(x => x && typeof x === 'object' && Number.isFinite(Date.parse(x.datetime)))
@@ -122,7 +124,8 @@
   function normalizeAppearance(value = {}) {
     return { ...(value.palette === 'olive' || value.palette === 'graphite' ? {palette:value.palette} : {}),
       ...(['auto','light','dark'].includes(value.mode) ? {mode:value.mode} : {}),
-      ...(['flat','soft','glass'].includes(value.icons) ? {icons:value.icons} : {}) };
+      ...(['flat','soft','glass'].includes(value.icons) ? {icons:value.icons} : {}),
+      ...(['standard','compact'].includes(value.layout) ? {layout:value.layout} : {}) };
   }
   function cleanPreferences(value) {
     if (!value || typeof value !== 'object') return null;
@@ -140,6 +143,33 @@
     .daily-page{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));height:100%;gap:1px}.day{display:grid;grid-template-columns:62px 28px 32px minmax(18px,1fr)32px;align-items:center;gap:8px;width:100%;min-width:0;min-height:0;padding:0 2px;border:1px solid transparent;border-bottom-color:var(--edge);border-radius:3px;background:transparent;color:var(--ink);text-align:left}.day:last-child{border-bottom-color:transparent}.day-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.day .icon{width:28px;height:28px}.day-low,.day-high{font-size:13px;white-space:nowrap;text-align:right}.day-low{color:var(--quiet)}.day-high{font-weight:500}.day-range{position:relative;height:7px;background:var(--off);border-radius:5px;overflow:hidden}.day-range span{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--live)}
     .empty-state{display:flex;align-items:center;justify-content:center;height:100%;min-height:0;padding:4px 6px;font-size:12px;line-height:1.4;color:var(--quiet);text-align:center;margin:0}.empty-state.warning{color:var(--warn)}.source-note{font-size:10px;color:var(--quiet);margin-top:10px}.detail-description{font-size:12px;color:var(--quiet)}.hint{font-size:11px;color:var(--quiet);margin:8px 0}.warning-box{color:var(--warn);background:var(--warnbg);border:1px solid var(--warnline);border-radius:8px;padding:8px 10px;font-size:12px}
     .weather-dialog{position:fixed;inset:0;margin:auto;width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:6px;border:1px solid var(--rim);border-radius:13px;color:var(--ink);background:var(--frame);box-shadow:var(--popshadow);font:inherit;font-variant-numeric:tabular-nums;overflow:hidden;overscroll-behavior:contain}.weather-dialog:not([open]){display:none}.weather-dialog::backdrop{background:var(--dialogbackdrop);touch-action:none}.weather-dialog.frameless{padding:0;background:var(--sf);border-radius:17px}.dialog-inner{container-type:inline-size;min-width:0;background:var(--sf);border-radius:6px;overflow:hidden}.frameless .dialog-inner{border-radius:16px}.dialog-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--edge)}.dialog-heading{min-width:0;flex:1}.dialog-heading h2{font-size:16px;font-weight:500;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dialog-city{font-size:11px;color:var(--quiet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}.icon-button{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid transparent;border-radius:8px;padding:3px;color:var(--quiet);background:transparent}.icon-button:hover{border-color:var(--edge);background:var(--fc)}.icon-button .icon{width:20px;height:20px}.dialog-scroll{padding:0 14px 14px;max-height:calc(100dvh - 110px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ring) var(--sf)}.field-label{display:block;font-size:12px;color:var(--quiet);margin:12px 0 7px}.segments{display:flex;gap:4px}.segments button{flex:1;border:1px solid var(--edge);border-radius:7px;padding:7px 5px;font-size:12px;color:var(--quiet);background:var(--fc)}.segments button[aria-pressed=true]{color:var(--onlive);background:var(--live);border-color:var(--live);font-weight:500}.icon-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.icon-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:78px;padding:6px 3px;border:1px solid var(--edge);border-radius:8px;background:var(--fc);color:var(--quiet);font-size:10px;line-height:1.25;text-align:center}.icon-choice[aria-pressed=true]{border-color:var(--live);box-shadow:inset 0 0 0 1px var(--live);color:var(--ink)}.icon-choice .icon{width:42px;height:42px}.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;font-size:13px}.toggle-row input{width:18px;height:18px;accent-color:var(--live)}.save-status{color:var(--quiet);font-size:11px;min-height:30px;margin-top:12px;padding-top:9px;border-top:1px solid var(--edge)}.detail-weather{display:flex;align-items:center;gap:12px;margin:12px 0}.detail-weather .icon{width:56px;height:56px}.detail-weather strong{font-size:32px;font-weight:500}.detail-weather small{font-size:14px;color:var(--quiet);font-weight:400}.detail-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--edge);font-size:12px}.detail-row span:first-child{color:var(--quiet)}.detail-row span:last-child{text-align:right}.period-heading{font-size:12px;font-weight:500;margin:12px 0 4px;color:var(--ink)}
+
+    /* Density is an explicit preference, independent of card width and theme. */
+    ha-card[data-layout=compact] .screen{height:186px;padding:8px 14px 6px}
+    ha-card[data-layout=compact] .hero-line{gap:8px;padding:0 3px}
+    ha-card[data-layout=compact] .hero-value{font-size:44px;letter-spacing:-1.5px}
+    ha-card[data-layout=compact] .hero-unit{font-size:12px;margin-top:5px}
+    ha-card[data-layout=compact] .hero-icon{width:46px;height:46px}
+    ha-card[data-layout=compact] .main-metrics{height:20px;font-size:12px}
+    ha-card[data-layout=compact] .main-metric{font-size:12px}
+    ha-card[data-layout=compact] .main-metric .icon{width:15px;height:15px}
+    ha-card[data-layout=compact] .main-metric .wx-icon{width:19px;height:19px}
+    ha-card[data-layout=compact] .hour-strip{height:52px;margin-top:0;padding-top:3px}
+    ha-card[data-layout=compact] .hour{grid-template-rows:12px 20px 14px;gap:0;padding:0 1px}
+    ha-card[data-layout=compact] .hour-time{font-size:10px}
+    ha-card[data-layout=compact] .hour:first-child .hour-time{font-size:11px}
+    ha-card[data-layout=compact] .hour .icon{width:23px;height:23px}
+    ha-card[data-layout=compact] .hour-temp{font-size:12px}
+    ha-card[data-layout=compact] .daily-page{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr;gap:4px;padding:4px 0}
+    ha-card[data-layout=compact] .day{grid-template-columns:minmax(0,1fr);grid-template-rows:18px 36px 22px 18px;align-content:center;justify-items:center;gap:1px;padding:0;border:1px solid transparent;border-radius:6px;text-align:center}
+    ha-card[data-layout=compact] .day-name{grid-row:1;font-size:11px;max-width:100%}
+    ha-card[data-layout=compact] .day .icon{grid-row:2;width:33px;height:33px}
+    ha-card[data-layout=compact] .day-high{grid-row:3;font-size:15px;text-align:center}
+    ha-card[data-layout=compact] .day-low{grid-row:4;font-size:12px;text-align:center}
+    ha-card[data-layout=compact] .day-range{display:none}
+    @container(max-width:359px){ha-card[data-layout=compact] .day-name{font-size:10px}ha-card[data-layout=compact] .main-metric{font-size:11px}}
+    @container(max-width:269px){ha-card[data-layout=compact] .screen{padding-left:10px;padding-right:10px}ha-card[data-layout=compact] .day-name{font-size:9px}ha-card[data-layout=compact] .day-high{font-size:13px}ha-card[data-layout=compact] .day-low{font-size:11px}ha-card[data-layout=compact] .day .icon{width:28px;height:28px}ha-card[data-layout=compact] .daily-page{gap:1px}}
+
     @container(max-width:359px){.secondary{display:none!important}.hero-value{font-size:clamp(52px,20cqi,70px)}.main-metric{font-size:12px;gap:3px}.main-metric+.main-metric{padding-left:7px}.day{grid-template-columns:56px 26px 28px minmax(18px,1fr)28px;gap:6px}.day-name{font-size:11px}.day-low,.day-high{font-size:12px}.hour-temp{font-size:12px}.hour .icon{width:25px;height:25px}}
     @container(max-width:269px){.screen{padding-left:10px;padding-right:10px}.place{font-size:16px}.main-metrics{gap:3px}.main-metric{font-size:11px;gap:2px}.main-metric+.main-metric{padding-left:4px}.main-metric .icon{width:14px;height:14px}.main-metric .wx-icon{width:17px;height:17px}.metric-unit{font-size:9px}.day{grid-template-columns:49px 23px 26px minmax(12px,1fr)26px;gap:4px}.day .icon{width:23px;height:23px}.hour-temp{font-size:11px}.hour .icon{width:22px;height:22px}.hour-time{font-size:10px}.icon-choice{font-size:9px}}
 
@@ -193,6 +223,7 @@
       if (config.palette !== undefined && !['olive','graphite'].includes(config.palette)) throw new Error('Палітра: olive або graphite');
       if (config.mode !== undefined && !['auto','light','dark'].includes(config.mode)) throw new Error('Оформлення: auto, light або dark');
       if (config.icon_style !== undefined && !['flat','soft','glass'].includes(config.icon_style)) throw new Error('Значки: flat, soft або glass');
+      if (config.layout !== undefined && !['standard','compact'].includes(config.layout)) throw new Error('Розмір: standard або compact');
       for (const key of ['show_hourly','show_daily','show_precipitation']) if (config[key] !== undefined && typeof config[key] !== 'boolean') throw new Error(`${key}: потрібне значення true або false`);
       for (const [key,min,max] of [['hours',3,8],['days',3,7]]) if (config[key] !== undefined && (!Number.isInteger(config[key]) || config[key]<min || config[key]>max)) throw new Error(`${key}: ціле число від ${min} до ${max}`);
       this._config = {...DEFAULTS,...config}; this._page = 'main';
@@ -227,7 +258,7 @@
       this._stopForecasts(); this._stopProfile(); this._open = null;
       this._detail = null; if (this._dialog.open) this._dialog.close();
     }
-    getCardSize() { return Math.ceil((this.shadowRoot.querySelector('ha-card')?.getBoundingClientRect().height || 250)/50); }
+    getCardSize() { return Math.ceil((this.shadowRoot.querySelector('ha-card')?.getBoundingClientRect().height || (this._compact()?200:272))/50);  }
     getGridOptions() { return {columns:12,rows:'auto',min_columns:6}; }
     _entity() { return this._config?.entity || PogodaTehnikaCard.getStubConfig(this._hass).entity; }
     _state() { return this._hass?.states?.[this._entity()]; }
@@ -342,16 +373,17 @@
         popshadow:`0 10px 28px rgba(0,0,0,${dark?'.45':'.2'})`,tick:dark?'rgba(255,255,255,.22)':'rgba(0,0,0,.42)',
         past:dark?'rgba(0,0,0,.45)':'rgba(255,255,255,.45)',nowbg:dark?'#f5f5f0':'#2a2f33',nowink:dark?'#2a2f33':'#fff',
         dialogbackdrop:dark?'rgba(0,0,0,.45)':'rgba(0,0,0,.2)',
-        'wx-cloud-solid':dark?tone.quiet:tone.popbg,'wx-cloud-top':dark?tone.ink:tone.popbg,
-        'wx-cloud-mid':dark?tone.quiet:tone.sf,'wx-cloud-bottom':dark?tone.ring:tone.edge,
+        'wx-cloud-solid':tone.quiet,'wx-cloud-top':dark?tone.ink:tone.popbg,
+        'wx-cloud-mid':dark?tone.quiet:tone.edge,'wx-cloud-bottom':dark?tone.ring:tone.quiet,
         'wx-cloud-edge':dark?tone.ring:tone.quiet,'wx-glass-edge':dark?tone.ink:tone.quiet,
         'wx-sun-highlight':dark?tone.ink:tone.popbg,'wx-shade':dark?'#b08a14':'#b08300','wx-shadow':tone.fc};
     }
     _weatherIcon(condition, cls = '') {
       return weatherIcon(condition,cls,this._appearance.icons || this._config.icon_style);
     }
+    _compact() { return (this._appearance.layout || this._config.layout) === 'compact'; }
     _hours() {
-      return (this._forecasts.hourly || []).filter(x => x.time+HOUR>Date.now()).slice(0,this._config.hours);
+      return (this._forecasts.hourly || []).filter(x => x.time+HOUR>Date.now()).slice(0,this._compact() ? Math.min(4,this._config.hours) : this._config.hours);
     }
     _days() {
       const today = dayKey(Date.now());
@@ -416,7 +448,7 @@
       const probability=available&&this._config.show_precipitation?this._probability():null;
       if(probability)metrics.push(`<span class="main-metric" title="${esc(probability.label)}" aria-label="${esc(probability.label)}: ${fmt(probability.value)}%">${this._weatherIcon('rainy')}<span class="metric-value">${fmt(probability.value)}%</span></span>`);
       const main=`<div class="main-page"><button class="hero-line" data-action="current" data-focus="current" aria-label="${esc(CONDITIONS[condition] || 'Погода')}, ${signed(attr.temperature)} ${esc(unit)}. Докладніше" aria-haspopup="dialog" title="${esc(CONDITIONS[condition] || 'Погода')}"><span class="hero-temperature">${temperature}</span>${this._weatherIcon(condition,'hero-icon')}</button>${metrics.length?`<div class="main-metrics">${metrics.join('')}</div>`:''}<div class="hour-strip">${this._config.show_hourly?this._renderHourly():''}${!this._config.show_hourly||!this._hours().length?`<p class="empty-state ${!available?'warning':''}" role="status">${esc(this._briefStatus('hourly',available))}</p>`:''}</div></div>`;
-      this._cardRoot.innerHTML=`<ha-card class="${this._frame==='off'?'frameless':''}"><div class="screen"><header class="header"><h2 class="place" title="${esc(name)}">${esc(name)}</h2><button class="t-button" data-action="settings" data-focus="settings" aria-label="Налаштування вигляду" aria-haspopup="dialog" aria-expanded="${this._open==='settings'}">Т</button></header><div class="page" id="weather-page" data-page="${daily?'daily':'main'}">${daily?this._renderDaily(available):main}</div><button class="page-switch" data-action="page" data-focus="page-switch" aria-label="${daily?'Повернути поточну погоду':'Показати прогноз на 5 днів'}" title="${daily?'Поточна погода':'Прогноз на 5 днів'}" aria-controls="weather-page" aria-expanded="${daily}" ${!daily&&!this._config.show_daily?'disabled':''}>${icon('expand',daily?'up':'')}</button></div></ha-card>`;
+      this._cardRoot.innerHTML=`<ha-card data-layout="${this._compact()?'compact':'standard'}" class="${this._frame==='off'?'frameless':''}"><div class="screen"><header class="header"><h2 class="place" title="${esc(name)}">${esc(name)}</h2><button class="t-button" data-action="settings" data-focus="settings" aria-label="Налаштування вигляду" aria-haspopup="dialog" aria-expanded="${this._open==='settings'}">Т</button></header><div class="page" id="weather-page" data-page="${daily?'daily':'main'}">${daily?this._renderDaily(available):main}</div><button class="page-switch" data-action="page" data-focus="page-switch" aria-label="${daily?'Повернути поточну погоду':'Показати прогноз на 5 днів'}" title="${daily?'Поточна погода':'Прогноз на 5 днів'}" aria-controls="weather-page" aria-expanded="${daily}" ${!daily&&!this._config.show_daily?'disabled':''}>${icon('expand',daily?'up':'')}</button></div></ha-card>`;
       this._renderDialog(attr,condition,name);
       if(focusKey)this.shadowRoot.querySelector(`[data-focus="${focusKey}"]`)?.focus({preventScroll:true});
     }
@@ -466,7 +498,7 @@
       const segment=(key,label,options,current)=>`<span class="field-label">${label}</span><div class="segments" role="group" aria-label="${label}">${options.map(([value,text])=>`<button data-action="appearance" data-key="${key}" data-value="${value}" data-focus="${key}-${value}" aria-pressed="${current===value}">${text}</button>`).join('')}</div>`;
       const selected=this._appearance.icons || this._config.icon_style;
       const choices=[['flat','Пласкі'],['soft','М’який об’єм'],['glass','Матове скло']];
-      return `<span class="field-label">Значки погоди</span><div class="icon-options" role="group" aria-label="Стиль значків">${choices.map(([value,label])=>`<button class="icon-choice" data-action="appearance" data-key="icons" data-value="${value}" data-focus="icons-${value}" aria-pressed="${selected===value}">${weatherIcon('partlycloudy','',value)}<span>${label}</span></button>`).join('')}</div>${segment('palette','Палітра',[['olive','Олива'],['graphite','Графіт']],this._appearance.palette || this._config.palette)}${segment('mode','Оформлення',[['auto','Авто'],['light','Світла'],['dark','Темна']],this._appearance.mode || this._config.mode)}<label class="toggle-row" for="frame-toggle">Рамка<input id="frame-toggle" data-action="frame" data-focus="frame" type="checkbox" ${this._frame==='on'?'checked':''}></label><p class="hint">Спільна для всіх карток ТЕХНіКА на цьому пристрої. «Авто» використовує тему Home Assistant.</p><div class="save-status" role="status">${({loading:'Завантажуємо ваші налаштування…',saving:'Зберігаємо в профілі HA…',saved:'Вигляд збережено у вашому профілі HA.',local:'Збережено на пристрої. Профіль HA поки недоступний.'})[this._profileStatus] || 'Вигляд зберігається у вашому профілі HA.'}</div>`;
+      return `<span class="field-label">Значки погоди</span><div class="icon-options" role="group" aria-label="Стиль значків">${choices.map(([value,label])=>`<button class="icon-choice" data-action="appearance" data-key="icons" data-value="${value}" data-focus="icons-${value}" aria-pressed="${selected===value}">${weatherIcon('partlycloudy','',value)}<span>${label}</span></button>`).join('')}</div>${segment('layout','Розмір картки',[['standard','Звичайний'],['compact','Компактний']],this._appearance.layout || this._config.layout)}${segment('palette','Палітра',[['olive','Олива'],['graphite','Графіт']],this._appearance.palette || this._config.palette)}${segment('mode','Оформлення',[['auto','Авто'],['light','Світла'],['dark','Темна']],this._appearance.mode || this._config.mode)}<label class="toggle-row" for="frame-toggle">Рамка<input id="frame-toggle" data-action="frame" data-focus="frame" type="checkbox" ${this._frame==='on'?'checked':''}></label><p class="hint">Спільна для всіх карток ТЕХНіКА на цьому пристрої. «Авто» використовує тему Home Assistant.</p><div class="save-status" role="status">${({loading:'Завантажуємо ваші налаштування…',saving:'Зберігаємо в профілі HA…',saved:'Вигляд збережено у вашому профілі HA.',local:'Збережено на пристрої. Профіль HA поки недоступний.'})[this._profileStatus] || 'Вигляд зберігається у вашому профілі HA.'}</div>`;
     }
     _detailContent(entry,forecast=false) {
       const unit=esc(this._state()?.attributes?.temperature_unit || '°C');
@@ -543,11 +575,12 @@
       const entities=Object.keys(this._hass?.states || {}).filter(id=>id.startsWith('weather.'));
       if(cfg.entity&&!entities.includes(cfg.entity))entities.push(cfg.entity);
       const select=(key,label,options)=>`<label>${label}<select data-key="${key}">${options.map(([value,text])=>`<option value="${esc(value)}" ${cfg[key]===value?'selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
-      this.shadowRoot.innerHTML=`<style>:host{display:block;font:14px/1.35 var(--paper-font-common-base_-_font-family,Roboto,system-ui,sans-serif);color:var(--primary-text-color);font-variant-numeric:tabular-nums}*{box-sizing:border-box}.form{display:grid;gap:14px}label{display:grid;gap:6px;font-size:13px}select,input[type=number]{font:inherit;padding:10px;width:100%;border:1px solid var(--divider-color);border-radius:8px;color:var(--primary-text-color);background:var(--card-background-color)}.check{display:flex;justify-content:space-between;align-items:center}.check input{width:20px;height:20px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}p{font-size:12px;color:var(--secondary-text-color);margin:0}</style><div class="form">${select('entity','Сутність погоди',[['','Автоматично'],...entities.map(id=>[id,`${this._hass?.states[id]?.attributes?.friendly_name || id} · ${id}`])])}<p>Заголовок картки — назва вибраної погодної сутності в Home Assistant. Перейменуйте сутність, щоб змінити населений пункт у заголовку.</p>${select('icon_style','Стиль значків',[['flat','Пласкі'],['soft','М’який об’єм'],['glass','Матове скло']])}<div class="two">${select('palette','Палітра',[['olive','Олива'],['graphite','Графіт']])}${select('mode','Оформлення',[['auto','Авто — тема HA'],['light','Світла'],['dark','Темна']])}</div><label>Кількість годин (3–8)<input type="number" min="3" max="8" step="1" data-key="hours" value="${cfg.hours}"></label>${[['show_hourly','Погодинний прогноз на головному екрані'],['show_precipitation','Ймовірність опадів у коротких показниках'],['show_daily','Екран прогнозу на 5 днів']].map(([key,label])=>`<label class="check">${label}<input type="checkbox" data-key="${key}" ${cfg[key]?'checked':''}></label>`).join('')}<p>Стрілка внизу перемикає два екрани однакового розміру. Палітра, оформлення й стиль значків тут — початкові значення. Особистий вибір та спільна рамка змінюються кнопкою «Т» і зберігаються у профілі HA. Час — Europe/Kyiv.</p></div>`;
+      this.shadowRoot.innerHTML=`<style>:host{display:block;font:14px/1.35 var(--paper-font-common-base_-_font-family,Roboto,system-ui,sans-serif);color:var(--primary-text-color);font-variant-numeric:tabular-nums}*{box-sizing:border-box}.form{display:grid;gap:14px}label{display:grid;gap:6px;font-size:13px}select,input[type=number]{font:inherit;padding:10px;width:100%;border:1px solid var(--divider-color);border-radius:8px;color:var(--primary-text-color);background:var(--card-background-color)}.check{display:flex;justify-content:space-between;align-items:center}.check input{width:20px;height:20px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}p{font-size:12px;color:var(--secondary-text-color);margin:0}</style><div class="form">${select('entity','Сутність погоди',[['','Автоматично'],...entities.map(id=>[id,`${this._hass?.states[id]?.attributes?.friendly_name || id} · ${id}`])])}<p>Заголовок картки — назва вибраної погодної сутності в Home Assistant. Перейменуйте сутність, щоб змінити населений пункт у заголовку.</p>${select('layout','Розмір картки',[['standard','Звичайний'],['compact','Компактний']])}${select('icon_style','Стиль значків',[['flat','Пласкі'],['soft','М’який об’єм'],['glass','Матове скло']])}<div class="two">${select('palette','Палітра',[['olive','Олива'],['graphite','Графіт']])}${select('mode','Оформлення',[['auto','Авто — тема HA'],['light','Світла'],['dark','Темна']])}</div><label>Кількість годин у звичайному режимі (3–8)<input type="number" min="3" max="8" step="1" data-key="hours" value="${cfg.hours}"></label>${[['show_hourly','Погодинний прогноз на головному екрані'],['show_precipitation','Ймовірність опадів у коротких показниках'],['show_daily','Екран прогнозу на 5 днів']].map(([key,label])=>`<label class="check">${label}<input type="checkbox" data-key="${key}" ${cfg[key]?'checked':''}></label>`).join('')}<p>Компактний режим показує до чотирьох годин. Стрілка внизу перемикає два екрани однакового розміру. Розмір, палітра, оформлення й стиль значків тут — початкові значення. Особистий вибір та спільна рамка змінюються кнопкою «Т» і зберігаються у профілі HA. Час — Europe/Kyiv.</p></div>`;
     }
   }
   if (!customElements.get(`${TAG}-editor`)) customElements.define(`${TAG}-editor`,PogodaTehnikaEditor);
   if (!customElements.get(TAG)) customElements.define(TAG,PogodaTehnikaCard);
   window.customCards=window.customCards || [];
-  if (!window.customCards.some(card=>card.type===TAG)) window.customCards.push({type:TAG,name:'Погода · ТЕХНіКА',description:'Компактна погода, два екрани та три стилі значків ТЕХНіКА.',preview:true});
+  if (!window.customCards.some(card=>card.type===TAG)) window.customCards.push({type:TAG,name:'Погода · ТЕХНіКА',description:'Погода ТЕХНіКА: звичайний і компактний розмір, два екрани, три стилі значків.',preview:true});
 })();
+
